@@ -2205,6 +2205,9 @@ impl Session {
             turn_id: turn_context.sub_id.clone(),
             questions: args.questions,
         });
+        turn_context
+            .turn_metadata_state
+            .mark_turn_user_input_requested();
         self.send_event(turn_context, event).await;
         rx_response.await.ok()
     }
