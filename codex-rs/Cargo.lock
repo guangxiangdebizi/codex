@@ -2231,6 +2231,7 @@ dependencies = [
  "codex-rmcp-client",
  "codex-rollout-trace",
  "codex-sandboxing",
+ "codex-scheduled-tasks",
  "codex-state",
  "codex-stdio-to-uds",
  "codex-terminal-detection",
@@ -2498,6 +2499,7 @@ dependencies = [
  "codex-rollout",
  "codex-rollout-trace",
  "codex-sandboxing",
+ "codex-scheduled-tasks",
  "codex-shell-command",
  "codex-shell-escalation",
  "codex-state",
@@ -3530,6 +3532,20 @@ dependencies = [
  "tracing",
  "url",
  "which 8.0.0",
+]
+
+[[package]]
+name = "codex-scheduled-tasks"
+version = "0.0.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "codex-protocol",
+ "pretty_assertions",
+ "serde",
+ "serde_json",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

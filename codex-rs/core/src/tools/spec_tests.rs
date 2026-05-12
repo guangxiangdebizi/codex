@@ -366,6 +366,21 @@ async fn assert_model_tools(
         .iter()
         .map(ToolSpec::name)
         .collect::<Vec<_>>();
+    let mut expected_tools = expected_tools.to_vec();
+    if !tools_config.code_mode_only_enabled {
+        const CRON_TOOLS: [&str; 3] = ["cron_create", "cron_list", "cron_delete"];
+        if let Some(request_user_input_index) = expected_tools
+            .iter()
+            .position(|tool_name| *tool_name == "request_user_input")
+        {
+            expected_tools.splice(
+                request_user_input_index + 1..request_user_input_index + 1,
+                CRON_TOOLS.iter().copied(),
+            );
+        } else {
+            expected_tools.extend(CRON_TOOLS);
+        }
+    }
     assert_eq!(&tool_names, &expected_tools,);
 }
 

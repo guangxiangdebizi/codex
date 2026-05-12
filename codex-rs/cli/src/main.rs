@@ -47,11 +47,13 @@ mod app_cmd;
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 mod desktop_app;
 mod marketplace_cmd;
+mod cron_cmd;
 mod mcp_cmd;
 #[cfg(not(windows))]
 mod wsl_paths;
 
 use crate::marketplace_cmd::MarketplaceCli;
+use crate::cron_cmd::CronCli;
 use crate::mcp_cmd::McpCli;
 
 use codex_core::build_models_manager;
@@ -110,6 +112,9 @@ enum Subcommand {
 
     /// Run a code review non-interactively.
     Review(ReviewArgs),
+
+    /// Manage scheduled prompts.
+    Cron(CronCli),
 
     /// Manage login.
     Login(LoginCommand),
@@ -847,6 +852,14 @@ async fn cli_main(arg0_paths: Arg0DispatchPaths) -> anyhow::Result<()> {
                 root_config_overrides.clone(),
             );
             codex_exec::run_main(exec_cli, arg0_paths.clone()).await?;
+        }
+        Some(Subcommand::Cron(cron_cli)) => {
+            reject_remote_mode_for_subcommand(
+                root_remote.as_deref(),
+                root_remote_auth_token_env.as_deref(),
+                "cron",
+            )?;
+            cron_cli.run().await?;
         }
         Some(Subcommand::McpServer) => {
             reject_remote_mode_for_subcommand(

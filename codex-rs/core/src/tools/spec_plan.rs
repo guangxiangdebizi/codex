@@ -13,6 +13,9 @@ use crate::tools::handlers::ListMcpResourcesHandler;
 use crate::tools::handlers::LocalShellHandler;
 use crate::tools::handlers::McpHandler;
 use crate::tools::handlers::PlanHandler;
+use crate::tools::handlers::CronCreateHandler;
+use crate::tools::handlers::CronDeleteHandler;
+use crate::tools::handlers::CronListHandler;
 use crate::tools::handlers::ReadMcpResourceHandler;
 use crate::tools::handlers::RequestPermissionsHandler;
 use crate::tools::handlers::RequestPluginInstallHandler;
@@ -208,6 +211,12 @@ pub fn build_tool_registry_builder(
 
     if config.request_permissions_tool_enabled {
         builder.register_handler(Arc::new(RequestPermissionsHandler));
+    }
+
+    if !config.code_mode_only_enabled {
+        builder.register_handler(Arc::new(CronCreateHandler));
+        builder.register_handler(Arc::new(CronListHandler));
+        builder.register_handler(Arc::new(CronDeleteHandler));
     }
 
     let deferred_dynamic_tools = params

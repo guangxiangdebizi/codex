@@ -65,6 +65,7 @@ use codex_login::default_client::originator;
 use codex_mcp::McpConnectionManager;
 use codex_mcp::McpRuntimeEnvironment;
 use codex_mcp::codex_apps_tools_cache_key;
+use codex_scheduled_tasks::ScheduledTask;
 use codex_models_manager::manager::RefreshStrategy;
 use codex_models_manager::manager::SharedModelsManager;
 use codex_network_proxy::NetworkProxy;
@@ -3140,6 +3141,58 @@ impl Session {
 
     pub(crate) async fn has_pending_mailbox_items(&self) -> bool {
         self.mailbox_rx.lock().await.has_pending()
+    }
+
+    pub(crate) fn start_scheduled_task_watcher(session: &Arc<Self>) {
+        let session = Arc::downgrade(session);
+        tokio::spawn(async move {
+            let mut tick = tokio::time::interval(std::time::Duration::from_secs(1));
+            tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            loop {
+                tick.tick().await;
+                let Some(session) = session.upgrade() else {
+                    break;
+                };
+                if let Err(err) = session.run_scheduled_task_tick().await {
+                    tracing::warn!("failed to process scheduled tasks: {err}");
+                }
+            }
+        });
+    }
+
+    pub(crate) async fn take_session_scheduled_tasks(&self) -> Vec<ScheduledTask> {
+        self.scheduled_tasks.lock().await.list()
+    }
+
+    pub(crate) async fn delete_session_scheduled_task(&self, id: &str) -> Option<ScheduledTask> {
+        self.scheduled_tasks.lock().await.delete_task(id)
+    }
+
+    pub(crate) async fn add_session_scheduled_task(&self, task: ScheduledTask) {
+        self.scheduled_tasks.lock().await.add_task(task);
+    }
+
+    async fn run_scheduled_task_tick(self: &Arc<Self>) -> anyhow::Result<()> {
+        let due_tasks = {
+            let mut scheduled_tasks = self.scheduled_tasks.lock().await;
+            scheduled_tasks.take_due_tasks(Utc::now(), None)?
+        };
+
+        if due_tasks.is_empty() {
+            return Ok(());
+        }
+
+        let response_items = due_tasks
+            .into_iter()
+            .map(|task| ResponseInputItem::Message {
+                role: "user".to_string(),
+                content: vec![ContentItem::InputText { text: task.prompt }],
+                phase: None,
+            })
+            .collect::<Vec<_>>();
+        self.queue_response_items_for_next_turn(response_items).await;
+        self.maybe_start_turn_for_pending_work().await;
+        Ok(())
     }
 
     #[expect(
