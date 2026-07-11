@@ -1,0 +1,29 @@
+name: provider-switcher-ci
+
+on:
+  push:
+    paths:
+      - "tools/provider-switcher/**"
+      - ".github/workflows/provider-switcher-ci.yml"
+  pull_request:
+    paths:
+      - "tools/provider-switcher/**"
+      - ".github/workflows/provider-switcher-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate PowerShell state machine
+        shell: powershell
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass `
+            -File .\tools\provider-switcher\tests\test-codex-switcher.ps1
+      - name: Validate Node probe syntax
+        shell: powershell
+        run: node --check .\tools\provider-switcher\rate-limit-probe.mjs
